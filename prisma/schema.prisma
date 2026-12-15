@@ -53,6 +53,7 @@ model User {
   role         Role
   createdAt    DateTime   @default(now())
   suppliers    Supplier[] @relation("CreatedBy")
+  auditLogs    AuditLog[]
 }
 
 model Supplier {
@@ -83,7 +84,23 @@ model Supplier {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
+  auditLogs          AuditLog[]
+
   @@index([status])
   @@index([riskLevel])
   @@index([category])
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  actorId    String
+  actor      User      @relation(fields: [actorId], references: [id])
+  supplierId String?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  action     String
+  details    Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([supplierId])
+  @@index([createdAt])
 }
