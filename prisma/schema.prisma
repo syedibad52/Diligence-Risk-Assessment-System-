@@ -5,7 +5,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL") // pooled (6543, pgbouncer)
-  directUrl = env("DIRECT_URL")   // direct (5432), used by migrate
+  directUrl = env("DIRECT_URL") // direct (5432), used by migrate
 }
 
 enum Role {
@@ -84,7 +84,11 @@ model Supplier {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
-  auditLogs          AuditLog[]
+  auditLogs   AuditLog[]
+  documents   Document[]
+  riskResults RiskResult[]
+  assessments Assessment[]
+  decisions   Decision[]
 
   @@index([status])
   @@index([riskLevel])
@@ -103,4 +107,112 @@ model AuditLog {
 
   @@index([supplierId])
   @@index([createdAt])
+}
+
+enum DocType {
+  GST
+  CIN_LICENCE
+  PAN
+  UDYAM
+  FACTORY_LICENCE
+  ISO_9001
+  IATF_16949
+  ISO_14001
+  ISO_27001_TISAX
+  BCP
+  SUBSTANCES_DECLARATION
+  ANTI_BRIBERY
+}
+
+model Document {
+  id         String    @id @default(cuid())
+  supplierId String
+  supplier   Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  type       DocType
+  submitted  Boolean   @default(false)
+  number     String?
+  issueDate  DateTime?
+  expiryDate DateTime?
+  verified   Boolean   @default(false)
+  fileUrl    String?
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([supplierId, type])
+}
+
+/// One row per assessment run; the newest row is the current result.
+model RiskResult {
+  id           String    @id @default(cuid())
+  supplierId   String
+  supplier     Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  level        RiskLevel
+  score        Int?
+  knockOuts    Json
+  factors      Json
+  missingDocs  Json
+  expiringDocs Json
+  // S4 engine v2
+  categoryScores    Json? // { quality, delivery, financial, regulatory, environmental } each 0-100
+  criticality       Criticality?
+  confidence        Int? // 0-100
+  nextReviewDate    DateTime?
+  recommendedAction String? // APPROVE | APPROVE_WITH_CONDITIONS | REJECT | REQUEST_DOCS
+  assessmentId      String?
+  // S6 AI layer (never affects score/level)
+  aiSummary        String?
+  aiRecommendation String?
+  aiConditions     Json?
+  aiFlags          Json? // [{ text, category, severity }]
+  aiSource         String? // "gemini" | "fallback"
+  createdAt    DateTime  @default(now())
+
+  @@index([supplierId, createdAt])
+}
+
+/// S4: one row per submitted assessment (history kept). `data` holds the full form payload.
+model Assessment {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  authorId   String
+  data       Json
+  siteNotes  String?
+  visitDate  DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([supplierId, createdAt])
+}
+
+enum DecisionType {
+  APPROVE
+  APPROVE_WITH_CONDITIONS
+  REJECT
+  REQUEST_DOCS
+}
+
+/// S5: manager / admin decisions. level 1 = manager, level 2 = admin L2 approval.
+model Decision {
+  id            String       @id @default(cuid())
+  supplierId    String
+  supplier      Supplier     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  deciderId     String
+  type          DecisionType
+  comment       String
+  conditions    String?
+  dueDate       DateTime?
+  requestedDocs Json? // DocType[]
+  level         Int          @default(1)
+  createdAt     DateTime     @default(now())
+
+  @@index([supplierId, createdAt])
+}
+
+/// Single-row risk policy (id = "default"). Edited by Admin in S8.
+model RiskConfig {
+  id             String   @id @default("default")
+  weights        Json
+  thresholds     Json
+  mandatoryDocs  Json
+  expiryWarnDays Int      @default(60)
+  updatedAt      DateTime @updatedAt
 }

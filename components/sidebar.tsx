@@ -12,7 +12,10 @@ const NAV: { href: string; label: string; icon: typeof Users; roles: Role[] }[] 
   { href: "/suppliers", label: "Suppliers", icon: ClipboardList, roles: ["MANAGER", "ADMIN", "FIELD_AGENT"] },
   { href: "/suppliers/new", label: "Register supplier", icon: PlusCircle, roles: ["FIELD_AGENT", "ADMIN"] },
   { href: "/agent/queue", label: "My queue", icon: ClipboardList, roles: ["FIELD_AGENT"] },
+  { href: "/admin/approvals", label: "L2 approvals", icon: ShieldCheck, roles: ["ADMIN"] },
+  { href: "/admin/risk-policy", label: "Risk policy", icon: ScrollText, roles: ["ADMIN"] },
   { href: "/admin/users", label: "Users", icon: Users, roles: ["ADMIN"] },
+  { href: "/admin/audit", label: "Audit log", icon: ClipboardList, roles: ["ADMIN"] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
