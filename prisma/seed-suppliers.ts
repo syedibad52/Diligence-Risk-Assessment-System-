@@ -1,6 +1,7 @@
 // Demo supplier scenarios for prisma/seed.ts. Every supplier is scored by the real engine (assessFull).
 import type { DocType } from "../lib/doc-types";
 import type { AssessmentData, Category } from "../lib/risk/types";
+import type { AssessmentInput } from "../lib/risk/assessment-schema";
 
 export interface Over {
   quality?: Partial<AssessmentData["quality"]>;
@@ -68,13 +69,13 @@ export const SUPPLIERS: SeedSupplier[] = [
   {
     name: "Hosur Precision Components", category: "SPARE_PARTS", city: "Hosur", state: "Tamil Nadu", years: 11, turnoverCr: 95, spendCr: 1.5,
     status: "CONDITIONAL", daysAgo: 35, missing: ["IATF_16949"],
-    assessment: { financial: { health: "STABLE", creditRating: "A" }, quality: { rating: 4, defectPpm: 80, ppapReady: true }, siteNotes: "ISO 9001 certified; IATF audit scheduled for next quarter." },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 260, complaints12m: 3, ppapReady: true }, logistics: { onTimePct: 88, premiumFreightIncidents: 2 }, capacity: { bcpInPlace: false, singleSite: true }, siteNotes: "ISO 9001 certified; IATF audit scheduled for next quarter. Delivery slipping on two part families." },
     decisions: [{ type: "APPROVE_WITH_CONDITIONS", level: 1, comment: "Good plant, IATF certification pending.", conditions: "Achieve IATF 16949 certification (development plan agreed).", dueInDays: 150 }],
   },
   {
     name: "Gurugram Gasket Works", category: "SPARE_PARTS", city: "Gurugram", state: "Haryana", years: 9, turnoverCr: 60, spendCr: 1.2,
     status: "CONDITIONAL", daysAgo: 28, missing: ["IATF_16949"],
-    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 4, defectPpm: 120, ppapReady: true }, siteNotes: "Strong tooling, IATF gap analysis in progress." },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 300, complaints12m: 3, ppapReady: true }, logistics: { onTimePct: 87, premiumFreightIncidents: 2 }, capacity: { bcpInPlace: false }, siteNotes: "Strong tooling, IATF gap analysis in progress. Late deliveries during Q3." },
     decisions: [{ type: "APPROVE_WITH_CONDITIONS", level: 1, comment: "Approve subject to IATF roadmap.", conditions: "Submit IATF 16949 gap-closure plan; quarterly progress review.", dueInDays: 120 }],
   },
   // ---- HIGH by score (78% OTD, 900 PPM, 4 premium-freight incidents) ----
@@ -129,22 +130,14 @@ export const SUPPLIERS: SeedSupplier[] = [
   {
     name: "Chakan Castings Pvt Ltd", category: "SPARE_PARTS", city: "Pune", state: "Maharashtra", years: 13, turnoverCr: 180, spendCr: 6, singleSource: true,
     status: "PENDING_L2", daysAgo: 8,
-    assessment: {
-      financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 4, defectPpm: 150, ppapReady: true, complaints12m: 2 },
-      logistics: { onTimePct: 93, premiumFreightIncidents: 1 }, capacity: { bcpInPlace: false },
-      siteNotes: "Sole source for housing castings. No BCP, single foundry.",
-    },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 320, complaints12m: 3, ppapReady: true }, logistics: { onTimePct: 88, premiumFreightIncidents: 2 }, capacity: { bcpInPlace: false, singleSite: true }, siteNotes: "Sole source for housing castings. No BCP, single foundry." },
     flags: [{ text: "Sole source with no BCP and single foundry: concentration risk", category: "Supply continuity", severity: "HIGH" }],
     decisions: [{ type: "APPROVE", level: 1, comment: "Strategic part, acceptable performance. Escalating to L2 because of single-source exposure." }],
   },
   {
     name: "Sriperumbudur Sensors Pvt Ltd", category: "ELECTRONICS", city: "Chennai", state: "Tamil Nadu", years: 10, turnoverCr: 150, spendCr: 7, singleSource: true,
     status: "PENDING_L2", daysAgo: 6,
-    assessment: {
-      financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 4, defectPpm: 110, ppapReady: true },
-      logistics: { onTimePct: 91 }, capacity: { monthlyCapacity: 10000, requiredVolume: 9000, bcpInPlace: false, singleSite: true },
-      siteNotes: "Sensor calibration lab is excellent; high utilisation.",
-    },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 280, complaints12m: 3, ppapReady: true }, logistics: { onTimePct: 87, premiumFreightIncidents: 2 }, capacity: { monthlyCapacity: 10000, requiredVolume: 9800, bcpInPlace: false, singleSite: true }, siteNotes: "Sensor calibration lab is excellent; capacity nearly fully utilised." },
     decisions: [{ type: "APPROVE_WITH_CONDITIONS", level: 1, comment: "Technically strong; asking L2 to confirm conditions.", conditions: "Provide BCP within 60 days.", dueInDays: 60 }],
   },
   // ---- Certificates expiring within 30 days ----
@@ -201,19 +194,13 @@ export const SUPPLIERS: SeedSupplier[] = [
   {
     name: "Chennai Corrugated Packs", category: "PACKAGING", city: "Chennai", state: "Tamil Nadu", years: 8, turnoverCr: 35, spendCr: 0.7,
     status: "CONDITIONAL", daysAgo: 22,
-    assessment: {
-      financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 4, defectPpm: 300, complaints12m: 2, ppapReady: true },
-      logistics: { onTimePct: 90 }, siteNotes: "Slight delivery slippage in monsoon months.",
-    },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 340, complaints12m: 4, ppapReady: true }, logistics: { onTimePct: 84, premiumFreightIncidents: 3 }, capacity: { bcpInPlace: false }, siteNotes: "Delivery slippage in monsoon months." },
     decisions: [{ type: "APPROVE_WITH_CONDITIONS", level: 1, comment: "Acceptable with delivery improvement plan.", conditions: "Raise on-time delivery to 95% within two quarters.", dueInDays: 120 }],
   },
   {
     name: "Talegaon Machined Parts", category: "SPARE_PARTS", city: "Pune", state: "Maharashtra", years: 6, turnoverCr: 44, spendCr: 1.0,
     status: "PENDING_REVIEW", daysAgo: 4,
-    assessment: {
-      financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 250, complaints12m: 3, ppapReady: true },
-      logistics: { onTimePct: 91, premiumFreightIncidents: 1 }, siteNotes: "Young company, rapid expansion; second shift being added.",
-    },
+    assessment: { financial: { health: "STABLE", creditRating: "BBB" }, quality: { rating: 3, defectPpm: 520, complaints12m: 4, ppapReady: true }, logistics: { onTimePct: 88, premiumFreightIncidents: 2 }, capacity: { bcpInPlace: false, singleSite: true }, siteNotes: "Young company, rapid expansion; second shift being added." },
     flags: [{ text: "Rapid expansion with a new second shift: watch quality drift", category: "Quality", severity: "LOW" }],
   },
   // ---- Other knock-outs ----
@@ -246,3 +233,17 @@ export const SUPPLIERS: SeedSupplier[] = [
     status: "DRAFT", daysAgo: 1, missing: ["ISO_9001", "FACTORY_LICENCE", "ANTI_BRIBERY", "SUBSTANCES_DECLARATION"],
   },
 ];
+
+/** Fills sensible defaults, then applies the supplier's overrides. Shared by the seed and the score preview. */
+export function buildAssessment(s: SeedSupplier, city: string, a: AssessmentInput, visitDate: string): AssessmentData {
+  const o = s.assessment ?? {};
+  return {
+    quality: { ...a.quality, rating: 4, defectPpm: 60, ppapReady: true, ...o.quality },
+    capacity: { ...a.capacity, monthlyCapacity: 10000, requiredVolume: 6000, bcpInPlace: true, singleSite: false, ...o.capacity },
+    logistics: { ...a.logistics, onTimePct: 97, leadTimeDays: 14, requiredLeadTimeDays: 21, premiumFreightIncidents: 0, region: city, ...o.logistics },
+    financial: { ...a.financial, ...o.financial },
+    compliance: { ...a.compliance, co2Target: true, conflictMineralsDeclared: true, ...o.compliance },
+    siteNotes: o.siteNotes ?? "Site visit completed; no issues noted.",
+    visitDate,
+  };
+}

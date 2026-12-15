@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { Download } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
+import { buildSupplierWhere, STATUS_VALUES } from "@/lib/supplier-filters";
 import { CATEGORY_LABEL } from "@/lib/supplier-schema";
 import { RiskBadge, StatusBadge } from "@/components/supplier/badges";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,20 +15,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const user = await requireRole(["MANAGER", "ADMIN", "FIELD_AGENT"]);
   const suppliers = await db.supplier.findMany({
-    where: {
-      ...(user.role === "FIELD_AGENT" ? { createdById: user.id } : {}),
-      ...(sp.q ? { OR: [
-        { name: { contains: sp.q, mode: "insensitive" as const } },
-        { gstin: { contains: sp.q, mode: "insensitive" as const } },
-        { cin: { contains: sp.q, mode: "insensitive" as const } },
-      ] } : {}),
-      ...(sp.category && sp.category in CATEGORY_LABEL ? { category: sp.category as keyof typeof CATEGORY_LABEL } : {}),
-      ...(sp.risk === "NONE" ? { riskLevel: null } : ["LOW", "MEDIUM", "HIGH"].includes(sp.risk ?? "") ? { riskLevel: sp.risk as "LOW" | "MEDIUM" | "HIGH" } : {}),
-      ...(sp.status && ["DRAFT", "PENDING_REVIEW", "DOCS_REQUESTED", "PENDING_L2", "APPROVED", "CONDITIONAL", "REJECTED"].includes(sp.status) ? { status: sp.status as "DRAFT" } : {}),
-      ...(sp.criticality && ["STRATEGIC", "IMPORTANT", "ROUTINE"].includes(sp.criticality) ? { criticality: sp.criticality as "STRATEGIC" } : {}),
-    },
+    where: buildSupplierWhere(sp, user),
     orderBy: { createdAt: "desc" },
   });
+  const exportParams = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (v) exportParams.set(k, v);
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Suppliers</h1>
@@ -40,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </select>
         <select name="status" defaultValue={sp.status ?? ""} className={sel}>
           <option value="">All statuses</option>
-          {["DRAFT", "PENDING_REVIEW", "DOCS_REQUESTED", "PENDING_L2", "APPROVED", "CONDITIONAL", "REJECTED"].map((v) => <option key={v} value={v}>{v.replaceAll("_", " ").toLowerCase()}</option>)}
+          {STATUS_VALUES.map((v) => <option key={v} value={v}>{v.replaceAll("_", " ").toLowerCase()}</option>)}
         </select>
         <select name="criticality" defaultValue={sp.criticality ?? ""} className={sel}>
           <option value="">All criticality</option>
@@ -48,6 +43,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </select>
         <button className="h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground">Filter</button>
         <Link href="/suppliers" className="text-sm underline">Reset</Link>
+        {(user.role === "MANAGER" || user.role === "ADMIN") && (
+          <a href={`/api/suppliers/export?${exportParams.toString()}`} className={cn(buttonVariants({ variant: "outline" }), "h-9")}>
+            <Download /> Export CSV
+          </a>
+        )}
       </form>
       <Table>
         <TableHeader>

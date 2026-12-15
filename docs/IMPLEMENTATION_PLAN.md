@@ -107,20 +107,20 @@ Finish slices in order. Tick boxes as you go. Times are from the hackathon start
 - Commit: `feat(slice-8): admin`
 
 ## S9 — Seed, prod, rehearse (4:20–4:50)
-- [ ] Seed ~25 fictional suppliers (Pune, Chennai, Gurugram, Bengaluru, Hosur) scored by the real engine:
+- [x] Seed ~25 fictional suppliers (Pune, Chennai, Gurugram, Bengaluru, Hosur) scored by the real engine:
   - clean LOW strategic electronics → APPROVED
   - ISO 9001 without IATF → CONDITIONAL (development plan)
   - HIGH by score (78% OTD, 900 PPM, 4 premium-freight incidents)
   - HIGH by knock-out only (great metrics, expired IATF)
   - DOCS_REQUESTED, PENDING_L2, and some certs expiring in under 30 days
-- [ ] Risk × criticality heat map (if time)
-- [ ] `npm run build`, deploy, run the seed against prod
+- [x] Risk × criticality heat map (if time)
+- [ ] `npm run build` ✅, deploy (pending), run the seed against prod ✅ (Supabase)
 - [ ] Click through all 3 roles on the live URL; confirm role guards
 - Commit: `feat(slice-9): demo data + prod`
 
 ## S10 — Buffer / stretch (4:50–5:00)
 - [ ] Rehearse the demo script (below)
-- Stretch, only if ahead: Supabase Storage upload per document · CSV export of filtered list · score history chart
+- Stretch, only if ahead: Supabase Storage upload per document · ~~CSV export of filtered list~~ ✅ · ~~score history chart~~ ✅
 
 ---
 
@@ -131,8 +131,8 @@ Finish slices in order. Tick boxes as you go. Times are from the hackathon start
 4. **Admin:** change a weight on the risk policy → "policy changes without code."
 
 ## Verification checklist
-- [ ] `npx vitest run` is green (engine + validators)
+- [x] `npx vitest run` is green (engine + validators)
 - [ ] Dashboard counts match the seed mix
-- [ ] An agent can't open `/dashboard` or `/admin/*`; a manager can't open `/admin/*`
+- [x] An agent can't open `/dashboard` or `/admin/*`; a manager can't open `/admin/*`
 - [ ] Without `GEMINI_API_KEY`, the fallback summary shows
 - [ ] The full demo script runs on the live URL

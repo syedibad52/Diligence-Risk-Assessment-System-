@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { CATEGORY_LABEL } from "@/lib/supplier-schema";
 import { DOC_LABEL, type DocType } from "@/lib/doc-types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RiskHeatmap } from "@/components/risk-heatmap";
 import { CategoryBar, RiskDonut } from "@/components/dashboard-charts";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function Page() {
   const now = new Date();
   const in30 = new Date(now.getTime() + 30 * 86_400_000);
 
-  const [total, approved, pending, high, docsRequested, reviewsDue, byRisk, byCat, expiring, activity] = await Promise.all([
+  const [total, approved, pending, high, docsRequested, reviewsDue, byRisk, byCat, byRiskCrit, expiring, activity] = await Promise.all([
     db.supplier.count(),
     db.supplier.count({ where: { status: { in: ["APPROVED", "CONDITIONAL"] } } }),
     db.supplier.count({ where: { status: { in: ["PENDING_REVIEW", "PENDING_L2"] } } }),
@@ -22,6 +23,7 @@ export default async function Page() {
     db.supplier.count({ where: { nextReviewDate: { lte: now } } }),
     db.supplier.groupBy({ by: ["riskLevel"], _count: true }),
     db.supplier.groupBy({ by: ["category"], _count: true }),
+    db.supplier.groupBy({ by: ["riskLevel", "criticality"], where: { riskLevel: { not: null }, criticality: { not: null } }, _count: true }),
     db.document.findMany({
       where: { submitted: true, expiryDate: { gte: now, lte: in30 } },
       include: { supplier: { select: { id: true, name: true } } },
@@ -36,6 +38,8 @@ export default async function Page() {
     value: byRisk.find((r) => r.riskLevel === l)?._count ?? 0,
   })).filter((d) => d.value > 0);
   const catData = byCat.map((c) => ({ name: CATEGORY_LABEL[c.category], value: c._count }));
+
+  const heatData = byRiskCrit.map((r) => ({ riskLevel: r.riskLevel, criticality: r.criticality, count: r._count }));
 
   const kpis: [string, number, string?][] = [
     ["Total suppliers", total, "/suppliers"],
@@ -63,6 +67,7 @@ export default async function Page() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card><CardHeader><CardTitle>Risk distribution</CardTitle></CardHeader><CardContent>{riskData.length ? <RiskDonut data={riskData} /> : <p className="text-sm text-muted-foreground">No suppliers yet.</p>}</CardContent></Card>
         <Card><CardHeader><CardTitle>Suppliers by category</CardTitle></CardHeader><CardContent>{catData.length ? <CategoryBar data={catData} /> : <p className="text-sm text-muted-foreground">No suppliers yet.</p>}</CardContent></Card>
+        <RiskHeatmap data={heatData} />
         <Card><CardHeader><CardTitle>Certificates expiring in 30 days</CardTitle></CardHeader><CardContent>
           {expiring.length === 0 ? <p className="text-sm text-muted-foreground">None.</p> : (
             <ul className="divide-y text-sm">{expiring.map((d) => (

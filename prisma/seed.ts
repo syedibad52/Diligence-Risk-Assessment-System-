@@ -7,8 +7,7 @@ import { fallbackSummary } from "../lib/ai/gemini";
 import { DOC_TYPES, EXPIRING_DOCS, type DocType } from "../lib/doc-types";
 import { EMPTY_ASSESSMENT } from "../lib/risk/assessment-schema";
 import { buildGstin, GST_STATE_CODES } from "../lib/validators/gstin";
-import type { AssessmentData } from "../lib/risk/types";
-import { SUPPLIERS } from "./seed-suppliers";
+import { SUPPLIERS, buildAssessment } from "./seed-suppliers";
 
 const db = new PrismaClient();
 
@@ -97,17 +96,7 @@ async function seedSuppliers() {
     }
 
     // Assessment scored by the real engine
-    const a = EMPTY_ASSESSMENT;
-    const o = s.assessment ?? {};
-    const data: AssessmentData = {
-      quality: { ...a.quality, rating: 4, defectPpm: 60, ppapReady: true, ...o.quality },
-      capacity: { ...a.capacity, monthlyCapacity: 10000, requiredVolume: 6000, bcpInPlace: true, singleSite: false, ...o.capacity },
-      logistics: { ...a.logistics, onTimePct: 97, leadTimeDays: 14, requiredLeadTimeDays: 21, premiumFreightIncidents: 0, region: s.city, ...o.logistics },
-      financial: { ...a.financial, ...o.financial },
-      compliance: { ...a.compliance, co2Target: true, conflictMineralsDeclared: true, ...o.compliance },
-      siteNotes: o.siteNotes ?? "Site visit completed; no issues noted.",
-      visitDate: at(-5).toISOString().slice(0, 10),
-    };
+    const data = buildAssessment(s, s.city, EMPTY_ASSESSMENT, at(-5).toISOString().slice(0, 10));
     const result = assessFull(
       {
         supplier: { category: s.category, gstin, state: s.state, pan, singleSource: !!s.singleSource, plannedAnnualSpend: s.spendCr * 1e7 },

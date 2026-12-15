@@ -10,6 +10,8 @@ import { WhyRating } from "@/components/supplier/why-rating";
 import { AiCard } from "@/components/supplier/ai-card";
 import { DecisionPanel } from "@/components/supplier/decision-panel";
 import { AuditTimeline } from "@/components/supplier/audit-timeline";
+import { ScoreHistory } from "@/components/supplier/score-history";
+import { loadRiskConfig } from "@/lib/risk/load-config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const inr = (n: number | null) => (n == null ? "—" : `₹${n.toLocaleString("en-IN")}`);
@@ -21,12 +23,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!s || (user.role === "FIELD_AGENT" && s.createdById !== user.id)) notFound();
 
   const risk = s.riskResults[0];
+  const [history, riskConfig] = await Promise.all([
+    db.riskResult.findMany({ where: { supplierId: s.id }, orderBy: { createdAt: "asc" }, select: { score: true, level: true, createdAt: true } }),
+    loadRiskConfig(),
+  ]);
+  const scorePoints = history.flatMap((h) => (h.score == null ? [] : [{ date: h.createdAt.toISOString(), score: h.score, level: h.level }]));
   const knockOuts = (risk?.knockOuts ?? []) as { code: string; reason: string }[];
-  const factors = (risk?.factors ?? []) as { factor: string; reason: string }[];
-  const koCodes = new Set(knockOuts.map((k) => k.code));
-  const otherReasons = factors.filter((f) => !koCodes.has(f.factor));
   const canEdit = user.role !== "MANAGER";
-  const now = Date.now();
+  const now = currentTime();
 
   const rows: [string, string][] = [
     ["Contact person", s.contactPerson],
@@ -76,6 +80,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       ) : (
         <>
           <WhyRating result={risk as never} />
+          {scorePoints.length > 0 && <ScoreHistory data={scorePoints} thresholds={riskConfig.thresholds} />}
           <AiCard riskResult={risk} />
         </>
       )}
@@ -119,4 +124,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <AuditTimeline supplierId={s.id} />
     </div>
   );
+}
+
+// Request-time clock, kept outside the component body for react-hooks/purity.
+function currentTime() {
+  return Date.now();
 }
