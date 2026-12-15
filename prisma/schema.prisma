@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooled (6543, pgbouncer)
+  directUrl = env("DIRECT_URL")   // direct (5432), used by migrate
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  FIELD_AGENT
+}
+
+enum SupplierCategory {
+  RAW_MATERIAL
+  SPARE_PARTS
+  ELECTRONICS
+  PACKAGING
+  LOGISTICS
+  SERVICES
+}
+
+enum SupplierStatus {
+  DRAFT
+  PENDING_REVIEW
+  DOCS_REQUESTED
+  PENDING_L2
+  APPROVED
+  CONDITIONAL
+  REJECTED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Criticality {
+  STRATEGIC
+  IMPORTANT
+  ROUTINE
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime   @default(now())
+  suppliers    Supplier[] @relation("CreatedBy")
+}
+
+model Supplier {
+  id                 String           @id @default(cuid())
+  name               String
+  contactPerson      String
+  email              String
+  phone              String
+  cin                String           @unique
+  gstin              String           @unique
+  pan                String           @unique
+  udyam              String?
+  category           SupplierCategory
+  city               String
+  state              String
+  country            String           @default("India")
+  yearsInBusiness    Int
+  annualTurnover     Float?
+  plannedAnnualSpend Float?
+  singleSource       Boolean          @default(false)
+  status             SupplierStatus   @default(DRAFT)
+  riskScore          Int?
+  riskLevel          RiskLevel?
+  criticality        Criticality?
+  nextReviewDate     DateTime?
+  createdById        String
+  createdBy          User             @relation("CreatedBy", fields: [createdById], references: [id])
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([status])
+  @@index([riskLevel])
+  @@index([category])
+}
